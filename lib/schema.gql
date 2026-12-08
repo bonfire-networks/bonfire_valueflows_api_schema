@@ -373,9 +373,10 @@ type Agreement {
 	A textual description or comment.
 	"""
 	note: String
-	involvedAgents: [Agent!]
-	economicEvents: [EconomicEvent!]
-	commitments: [Commitment!]
+	# TODO: involvedAgents, economicEvents and commitments return with the links from an agreement to its events and commitments
+	# involvedAgents: [Agent!]
+	# economicEvents: [EconomicEvent!]
+	# commitments: [Commitment!]
 }
 
 input AgreementCreateParams {
@@ -385,14 +386,14 @@ input AgreementCreateParams {
 	name: String!
 
 	"""
-	The date and time the agreement was created.
-	"""
-	created: DateTime!
-
-	"""
 	A textual description or comment.
 	"""
 	note: String
+
+	"""
+	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
+	"""
+	inScopeOf: [ID!]
 }
 
 type AgreementResponse {
@@ -912,9 +913,9 @@ type Commitment {
 	fulfilledBy: [Fulfillment!]
 
 	"""
-	An intent satisfied fully or partially by an economic event or commitment.
+	The intents this commitment satisfies.
 	"""
-	satisfies: [Satisfaction!]
+	satisfies: [Intent!]
 	involvedAgents: [Agent!]
 
 	"""
@@ -1043,6 +1044,11 @@ input CommitmentCreateParams {
 	(`Agreement`) This commitment is part of the agreement.
 	"""
 	clauseOf: ID
+
+	"""
+	(`Intent`) The intents this commitment satisfies.
+	"""
+	satisfies: [ID!]
 }
 
 type CommitmentResponse {
@@ -1151,6 +1157,11 @@ input CommitmentUpdateParams {
 	(`Agreement`) This commitment is part of the agreement.
 	"""
 	clauseOf: ID
+
+	"""
+	(`Intent`) The intents this commitment satisfies. A list replaces the current ones, an empty list clears them, and leaving it out keeps them.
+	"""
+	satisfies: [ID!]
 }
 
 """
@@ -1274,9 +1285,9 @@ type EconomicEvent {
 	fulfills: [Fulfillment!]
 
 	"""
-	An intent satisfied fully or partially by an economic event or commitment.
+	The intents this economic event satisfies.
 	"""
-	satisfies: [Satisfaction!]
+	satisfies: [Intent!]
 
 	"""
 	The value calculation (if any) used to generate this event.
@@ -1318,6 +1329,11 @@ input EconomicEventCreateParams {
 	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
 	"""
 	inScopeOf: [ID!]
+
+	"""
+	(`Intent`) The intents this economic event satisfies.
+	"""
+	satisfies: [ID!]
 
 	"""
 	(`EconomicResource`) Economic resource involved in the economic event.
@@ -1440,6 +1456,11 @@ input EconomicEventUpdateParams {
 	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
 	"""
 	inScopeOf: [ID!]
+
+	"""
+	(`Intent`) The intents this economic event satisfies. A list replaces the current ones, an empty list clears them, and leaving it out keeps them.
+	"""
+	satisfies: [ID!]
 }
 
 """
@@ -1836,7 +1857,10 @@ type Intent {
 	The intent can be safely deleted, has no dependent information.
 	"""
 	deletable: Boolean
-	satisfiedBy: [Satisfaction!]
+	"""
+	The commitments and economic events that satisfy this intent.
+	"""
+	satisfiedBy: [EventOrCommitment!]
 
 	"""
 	The place where an intent would occur. Usually mappable.
@@ -3336,98 +3360,6 @@ input ResourceSpecificationUpdateParams {
 }
 
 """
-Represents many-to-many relationships between intents and commitments or events that partially or full satisfy one or more intents.
-"""
-type Satisfaction {
-	id: ID!
-
-	"""
-	An intent satisfied fully or partially by an economic event or commitment.
-	"""
-	satisfies: Intent!
-
-	"""
-	A commitment or economic event fully or partially satisfying an intent.
-	"""
-	satisfiedBy: EventOrCommitment!
-
-	"""
-	The amount and unit of the economic resource counted or inventoried.
-	"""
-	resourceQuantity: Measure
-
-	"""
-	The amount and unit of the work or use or citation effort-based action. This is often a time duration, but also could be cycle counts or other measures of effort or usefulness.
-	"""
-	effortQuantity: Measure
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-input SatisfactionCreateParams {
-	"""
-	(`Intent`) An intent satisfied fully or partially by an economic event or commitment.
-	"""
-	satisfies: ID!
-
-	"""
-	(`Commitment`|`EconomicEvent`) A commitment or economic event fully or partially satisfying an intent.
-	"""
-	satisfiedBy: ID!
-
-	"""
-	The amount and unit of the economic resource counted or inventoried.
-	"""
-	resourceQuantity: IMeasure
-
-	"""
-	The amount and unit of the work or use or citation effort-based action. This is often a time duration, but also could be cycle counts or other measures of effort or usefulness.
-	"""
-	effortQuantity: IMeasure
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-type SatisfactionResponse {
-	satisfaction: Satisfaction
-}
-
-input SatisfactionUpdateParams {
-	id: ID!
-
-	"""
-	(`Intent`) An intent satisfied fully or partially by an economic event or commitment.
-	"""
-	satisfies: ID
-
-	"""
-	(`Commitment`|`EconomicEvent`) A commitment or economic event fully or partially satisfying an intent.
-	"""
-	satisfiedBy: ID
-
-	"""
-	The amount and unit of the economic resource counted or inventoried.
-	"""
-	resourceQuantity: IMeasure
-
-	"""
-	The amount and unit of the work or use or citation effort-based action. This is often a time duration, but also could be cycle counts or other measures of effort or usefulness.
-	"""
-	effortQuantity: IMeasure
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-"""
 An estimated or analytical logical collection of higher level processes used for budgeting, analysis, plan refinement, etc.
 """
 type Scenario {
@@ -3765,17 +3697,25 @@ type ValueFlowsQuery {
 	agentRelationshipRoles(start: ID, limit: Int): [AgentRelationshipRole!]
 
 	agreement(id: ID): Agreement
-	agreements(start: ID, limit: Int): [Agreement!]
+	"Relay connection of the agreements the current user may see"
+	agreements(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): AgreementConnection!
 
 	claim(id: ID): Claim
 	claims(start: ID, limit: Int): [Claim!]
 
 	valueCalculation(id: ID): ValueCalculation
-	valueCalculationsPages(
-		limit: Int
-		before: [Cursor!]
-		after: [Cursor!]
-	): ValueCalculationPage!
+	"Relay connection of the value calculations that are not deleted"
+	valueCalculations(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): ValueCalculationConnection!
 
 	settlement(id: ID): Settlement
 	settlements(start: ID, limit: Int): [Settlement!]
@@ -3784,13 +3724,25 @@ type ValueFlowsQuery {
 	actions: [Action!]
 
 	resourceSpecification(id: ID): ResourceSpecification
-	resourceSpecifications(start: ID, limit: Int): [ResourceSpecification!]
+	"Relay connection of the resource specifications that are not deleted"
+	resourceSpecifications(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): ResourceSpecificationConnection!
 
 	processSpecification(id: ID): ProcessSpecification
 	processSpecifications(start: ID, limit: Int): [ProcessSpecification!]
 
 	economicEvent(id: ID): EconomicEvent
-	economicEvents(start: ID, limit: Int): [EconomicEvent!]
+	"Relay connection of the economic events that are not deleted and that the current user may see"
+	economicEvents(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): EconomicEventConnection!
 	economicEventsFiltered(
 		providerId: ID
 		receiverId: ID
@@ -3801,13 +3753,25 @@ type ValueFlowsQuery {
 	): [EconomicEvent!]
 
 	economicResource(id: ID): EconomicResource
-	economicResources(start: ID, limit: Int): [EconomicResource!]
+	"Relay connection of the economic resources that are not deleted and that the current user may see"
+	economicResources(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): EconomicResourceConnection!
 
 	productBatch(id: ID): ProductBatch
 	productBatches(start: ID, limit: Int): [ProductBatch!]
 
 	process(id: ID): Process
-	processes(start: ID, limit: Int): [Process!]
+	"Relay connection of the processes that are not deleted and that the current user may see"
+	processes(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): ProcessConnection!
 
 	plan(id: ID): Plan
 	plans(start: ID, limit: Int): [Plan!]
@@ -3820,16 +3784,26 @@ type ValueFlowsQuery {
 	): [Commitment!]
 
 	intent(id: ID): Intent
-	intents(filter: IntentSearchParams, start: ID, limit: Int): [Intent!]
+	"Relay connection of the intents that are not deleted and that the current user may see, optionally narrowed by a filter"
+	intents(
+		filter: IntentSearchParams
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): IntentConnection!
 
 	fulfillment(id: ID): Fulfillment
 	fulfillments(start: ID, limit: Int): [Fulfillment!]
 
-	satisfaction(id: ID): Satisfaction
-	satisfactions(start: ID, limit: Int): [Satisfaction!]
-
 	proposal(id: ID): Proposal
-	proposals(start: ID, limit: Int): [Proposal!]
+	"Relay connection of the proposals the current user may see"
+	proposals(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): ProposalConnection!
 
 	recipeResource(id: ID): RecipeResource
 	recipeResources(start: ID, limit: Int): [RecipeResource!]
@@ -3848,27 +3822,6 @@ type ValueFlowsQuery {
 
 	## Bonfire additional queries:
 
-	"Get paginated list of resource specifications"
-	resourceSpecificationsPages(
-		limit: Int
-		before: [Cursor!]
-		after: [Cursor!]
-
-		inScopeOf: [ID]
-		tagIds: [ID]
-	): ResourceSpecificationPage!
-
-	"Get paginated list of proposals"
-	proposalsPages(
-		limit: Int
-		before: [Cursor!]
-		after: [Cursor!]
-	): ProposalsPage!
-
-	"Get paginated list of intents"
-	intentsPages(limit: Int, before: [Cursor!], after: [Cursor!]): IntentsPage!
-	# TODO: add `filter: IntentSearchParams`
-
 	"TEMPORARY - get filtered but non-paginated list of proposals"
 	proposalsFiltered(
 		inScopeOf: [ID]
@@ -3878,28 +3831,21 @@ type ValueFlowsQuery {
 		agent: [ID]
 	): [Proposal]
 
-	"Get paginated list of active offers (intents with no receiver)"
-	offersPages(limit: Int, before: [Cursor!], after: [Cursor!]): IntentsPage!
+	"Relay connection of the active offers (intents with no receiver)"
+	offers(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): IntentConnection!
 
-	"Get paginated list of active needs (intents with no provider)"
-	needsPages(limit: Int, before: [Cursor!], after: [Cursor!]): IntentsPage!
-
-	"Get paginated list of economic events"
-	economicEventsPages(
-		limit: Int
-		before: [Cursor!]
-		after: [Cursor!]
-	): EconomicEventPage!
-
-	"Get paginated list of processes"
-	processesPages(limit: Int, before: [Cursor!], after: [Cursor!]): ProcessPage!
-
-	"Get paginated list of economic resources"
-	economicResourcesPages(
-		limit: Int
-		before: [Cursor!]
-		after: [Cursor!]
-	): EconomicResourcePage!
+	"Relay connection of the active needs (intents with no provider)"
+	needs(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): IntentConnection!
 
 	"TEMPORARY - get filtered but non-paginated list of resources"
 	economicResourcesFiltered(
@@ -4064,14 +4010,6 @@ type ValueFlowsMutation {
 	updateFulfillment(fulfillment: FulfillmentUpdateParams!): FulfillmentResponse
 	deleteFulfillment(id: ID!): Boolean
 
-	createSatisfaction(
-		satisfaction: SatisfactionCreateParams
-	): SatisfactionResponse
-	updateSatisfaction(
-		satisfaction: SatisfactionUpdateParams
-	): SatisfactionResponse
-	deleteSatisfaction(id: ID!): Boolean
-
 	createProposal(proposal: ProposalCreateParams): ProposalResponse
 	updateProposal(proposal: ProposalUpdateParams): ProposalResponse
 	deleteProposal(id: ID!): Boolean
@@ -4143,49 +4081,92 @@ type AgentsPage {
 	totalCount: Int!
 }
 
-"A page of intents"
-type IntentsPage {
+"A page of agreements, as a Relay connection"
+type AgreementConnection {
+	edges: [AgreementEdge!]!
 	pageInfo: PageInfo!
-	edges: [Intent!]!
-	totalCount: Int!
 }
 
-"A page of proposals"
-type ProposalsPage {
-	pageInfo: PageInfo!
-	edges: [Proposal!]!
-	totalCount: Int!
+type AgreementEdge {
+	cursor: String!
+	node: Agreement!
 }
 
-type ResourceSpecificationPage {
+"A page of intents, as a Relay connection"
+type IntentConnection {
+	edges: [IntentEdge!]!
 	pageInfo: PageInfo!
-	edges: [ResourceSpecification!]!
-	totalCount: Int!
 }
 
-"A page of Economic Events"
-type EconomicEventPage {
-	pageInfo: PageInfo!
-	edges: [EconomicEvent!]!
-	totalCount: Int!
+type IntentEdge {
+	cursor: String!
+	node: Intent!
 }
 
-"A page of Processes"
-type ProcessPage {
+# vf-graphql's `PageInfo.totalCount` and `pageLimit` are added to the Relay `PageInfo` in the main schema (`extend object :page_info`): an `extend type` here does not reach it
+
+"A page of proposals, as a Relay connection"
+type ProposalConnection {
+	edges: [ProposalEdge!]!
 	pageInfo: PageInfo!
-	edges: [Process!]!
-	totalCount: Int!
 }
 
-"A page of Economic Resources"
-type EconomicResourcePage {
-	pageInfo: PageInfo!
-	edges: [EconomicResource!]!
-	totalCount: Int!
+type ProposalEdge {
+	cursor: String!
+	node: Proposal!
 }
 
-type ValueCalculationPage {
+"A page of resource specifications, as a Relay connection"
+type ResourceSpecificationConnection {
+	edges: [ResourceSpecificationEdge!]!
 	pageInfo: PageInfo!
-	edges: [ValueCalculation!]!
-	totalCount: Int!
+}
+
+type ResourceSpecificationEdge {
+	cursor: String!
+	node: ResourceSpecification!
+}
+
+"A page of economic events, as a Relay connection"
+type EconomicEventConnection {
+	edges: [EconomicEventEdge!]!
+	pageInfo: PageInfo!
+}
+
+type EconomicEventEdge {
+	cursor: String!
+	node: EconomicEvent!
+}
+
+"A page of processes, as a Relay connection"
+type ProcessConnection {
+	edges: [ProcessEdge!]!
+	pageInfo: PageInfo!
+}
+
+type ProcessEdge {
+	cursor: String!
+	node: Process!
+}
+
+"A page of economic resources, as a Relay connection"
+type EconomicResourceConnection {
+	edges: [EconomicResourceEdge!]!
+	pageInfo: PageInfo!
+}
+
+type EconomicResourceEdge {
+	cursor: String!
+	node: EconomicResource!
+}
+
+"A page of value calculations, as a Relay connection"
+type ValueCalculationConnection {
+	edges: [ValueCalculationEdge!]!
+	pageInfo: PageInfo!
+}
+
+type ValueCalculationEdge {
+	cursor: String!
+	node: ValueCalculation!
 }

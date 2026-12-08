@@ -123,7 +123,66 @@ type Observation {
 	note: String
 }
 
-input ObservationInputParams {
+input ObservationUpdateParams {
+	id: ID!
+
+	"""
+	(`Person` or `Organization`) The agent who is providing the observation
+	"""
+	provider: ID
+
+	"""
+	(`Person` or `EconomicResource` or `ResourceSpecification`) The person or machine or sensor who actually conducted the observation
+	"""
+	madeBySensor: ID
+
+	"""
+	(`EconomicResource` or `Agent`) Thing that was observed
+	"""
+	hasFeatureOfInterest: ID
+
+	"""
+	(`ObservableProperty`) Type of measurement (eg, temperature, weight...).
+	"""
+	observedProperty: ID
+
+	"""
+	The date and time at which the observation occurred.
+	"""
+	resultTime: DateTime
+
+	"""
+	(`SpatialThing`) The place where an observation occured.  Usually mappable.
+	"""
+	atLocation: ID
+
+	"""
+	(`Process`) Optionally defines the economic process during which this event occured
+	"""
+	observedDuring: ID
+
+	"""
+	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
+	"""
+	inScopeOf: [ID!]
+
+	"""
+	A textual description or comment.
+	"""
+	note: String
+
+	"""
+	Alternatively to `resultMeasure`: (`ObservablePhenomenon`) Name and other information about what was observed (only in the case of qualitative measurements)
+	"""
+	resultPhenomenon: ID
+
+	"""
+	Alternatively to `resultPhenomenon`: Unit and measurement of what was observed (only in the case of quantitative measurements)
+	"""
+	resultMeasure: IMeasure
+}
+
+input ObservationCreateParams {
 	id: ID
 
 	"""
@@ -185,7 +244,24 @@ input ObservationInputParams {
 """
 Types of things that can be observed or measured as part of `Observation`.
 """
-input ObservablePropertyInputParams {
+input ObservablePropertyUpdateParams {
+	id: ID!
+
+	"""
+	A name for something that can be observed (eg, temperature, weight, contamination...)
+	"""
+	label: String
+
+	"""
+	A textual description or comment.
+	"""
+	note: String
+}
+
+"""
+Types of things that can be observed or measured as part of `Observation`.
+"""
+input ObservablePropertyCreateParams {
 	id: ID
 
 	"""
@@ -203,7 +279,35 @@ input ObservablePropertyInputParams {
 Possible qualitative assessment of an `ObservableProperty`.
 (eg. property "contamination" may have phenomenon like "high", "some", "none")
 """
-input ObservablePhenomenonInputParams {
+input ObservablePhenomenonUpdateParams {
+	id: ID!
+
+	"""
+	What observable property does this assessment apply to?
+	"""
+	choiceOf: ID
+
+	"""
+	A name for this phenomenon (eg. high, ripe, organic). Unique to each ObservableProperty.
+	"""
+	label: String
+
+	"""
+	A numerical representation of this phenomenon, to be used when automatic analysis is needed (like value calculation formulas). For example, a series of phenomenon of high, medium, low, or none could be assigned formula quantifiers of 100, 50, 10, or 0.
+	"""
+	formulaQuantifier: Float
+
+	"""
+	A textual description or comment.
+	"""
+	note: String
+}
+
+"""
+Possible qualitative assessment of an `ObservableProperty`.
+(eg. property "contamination" may have phenomenon like "high", "some", "none")
+"""
+input ObservablePhenomenonCreateParams {
 	id: ID
 
 	"""
@@ -227,81 +331,86 @@ input ObservablePhenomenonInputParams {
 	note: String
 }
 
-type ObservationPage {
+"A page of observations, as a Relay connection"
+type ObservationConnection {
+	edges: [ObservationEdge!]!
 	pageInfo: PageInfo!
-	edges: [Observation!]!
-	totalCount: Int!
 }
 
-type ObservablePropertyPage {
-	pageInfo: PageInfo!
-	edges: [ObservableProperty!]!
-	totalCount: Int!
+type ObservationEdge {
+	cursor: String!
+	node: Observation!
 }
 
-type ObservablePhenomenonPage {
+"A page of observable properties, as a Relay connection"
+type ObservablePropertyConnection {
+	edges: [ObservablePropertyEdge!]!
 	pageInfo: PageInfo!
-	edges: [ObservablePhenomenon!]!
-	totalCount: Int!
+}
+
+type ObservablePropertyEdge {
+	cursor: String!
+	node: ObservableProperty!
+}
+
+"A page of observable phenomenons, as a Relay connection"
+type ObservablePhenomenonConnection {
+	edges: [ObservablePhenomenonEdge!]!
+	pageInfo: PageInfo!
+}
+
+type ObservablePhenomenonEdge {
+	cursor: String!
+	node: ObservablePhenomenon!
 }
 
 type ValueflowsObserveQueries {
 	observation(id: ID): Observation
-	observations(start: ID, limit: Int): [Observation!]
+	"Relay connection of the observations that are not deleted and that the current user may see"
+	observations(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): ObservationConnection!
 
 	observableProperty(id: ID): ObservableProperty
-	observableProperties(start: ID, limit: Int): [ObservableProperty!]
+	"Relay connection of the observable properties"
+	observableProperties(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): ObservablePropertyConnection!
 
 	observablePhenomenon(id: ID): ObservablePhenomenon
-	observablePhenomenons(start: ID, limit: Int): [ObservablePhenomenon!]
-
-	"Get paginated list of observations"
-	observationsPages(
-		limit: Int
-		before: [Cursor!]
-		after: [Cursor!]
-
-		hasFeatureOfInterest: [ID!]
-		observedProperty: [ID!]
-		agent: [ID!]
-		provider: [ID!]
-		madeBySensor: [ID!]
-		observedDuring: [ID!]
-	): ObservationPage!
-
-	"Get paginated list of observable properties"
-	observablePropertiesPages(
-		limit: Int
-		before: [Cursor!]
-		after: [Cursor!]
-	): ObservablePropertyPage!
-
-	"Get paginated list of observable phenomenon"
-	observablePhenomenonPages(
-		limit: Int
-		before: [Cursor!]
-		after: [Cursor!]
-	): ObservablePhenomenonPage!
+	"Relay connection of the observable phenomenons"
+	observablePhenomenons(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): ObservablePhenomenonConnection!
 }
 
 type ValueflowsObserveMutations {
-	createObservation(observation: ObservationInputParams!): Observation!
-	updateObservation(observation: ObservationInputParams!): Observation!
+	createObservation(observation: ObservationCreateParams!): Observation!
+	updateObservation(observation: ObservationUpdateParams!): Observation!
 	deleteObservation(id: ID!): Boolean
 
 	createObservableProperty(
-		observableProperty: ObservablePropertyInputParams!
+		observableProperty: ObservablePropertyCreateParams!
 	): ObservableProperty
 	updateObservableProperty(
-		observableProperty: ObservablePropertyInputParams!
+		observableProperty: ObservablePropertyUpdateParams!
 	): ObservableProperty
 	deleteObservableProperty(id: ID!): Boolean
 
 	createObservablePhenomenon(
-		observablePhenomenon: ObservablePhenomenonInputParams!
+		observablePhenomenon: ObservablePhenomenonCreateParams!
 	): ObservablePhenomenon
 	updateObservablePhenomenon(
-		observablePhenomenon: ObservablePhenomenonInputParams!
+		observablePhenomenon: ObservablePhenomenonUpdateParams!
 	): ObservablePhenomenon
 	deleteObservablePhenomenon(id: ID!): Boolean
 }
