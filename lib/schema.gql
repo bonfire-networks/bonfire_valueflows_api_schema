@@ -87,10 +87,6 @@ interface Agent {
 	A textual description or comment.
 	"""
 	note: String
-	relationships(roleId: ID): [AgentRelationship!]
-	relationshipsAsSubject(roleId: ID): [AgentRelationship!]
-	relationshipsAsObject(roleId: ID): [AgentRelationship!]
-	roles: [AgentRelationshipRole!]
 
 	"""
 	The main place an agent is located, often an address where activities occur and mail can be sent. This is usually a mappable geographic location.  It also could be a website address, as in the case of agents who have no physical location.
@@ -288,150 +284,6 @@ input AgentProcessFilterParams {
 }
 
 """
-The role of an economic relationship that exists between 2 agents, such as member, trading partner.
-"""
-type AgentRelationship {
-	id: ID!
-
-	"""
-	The subject of a relationship between 2 agents.  For example, if Mary is a member of a group, then Mary is the subject.
-	"""
-	subject: Agent!
-
-	"""
-	The object of a relationship between 2 agents.  For example, if Mary is a member of a group, then the group is the object.
-	"""
-	object: Agent!
-
-	"""
-	A kind of relationship that exists between 2 agents.
-	"""
-	relationship: AgentRelationshipRole!
-
-	"""
-	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
-	"""
-	inScopeOf: [AccountingScope!]
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-input AgentRelationshipCreateParams {
-	"""
-	(`Agent`) The subject of a relationship between 2 agents.  For example, if Mary is a member of a group, then Mary is the subject.
-	"""
-	subject: ID!
-
-	"""
-	(`Agent`) The object of a relationship between 2 agents.  For example, if Mary is a member of a group, then the group is the object.
-	"""
-	object: ID!
-
-	"""
-	(`AgentRelationshipRole`) The role of an economic relationship that exists between 2 agents, such as member, trading partner.
-	"""
-	relationship: ID!
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-type AgentRelationshipResponse {
-	agentRelationship: AgentRelationship!
-}
-
-"""
-A relationship role defining the kind of association one agent can have with another.
-"""
-type AgentRelationshipRole {
-	id: ID!
-
-	"""
-	The human readable name of the role, from the subject to the object.
-	"""
-	roleLabel: String!
-
-	"""
-	The human readable name of the role, from the object to the subject.
-	"""
-	inverseRoleLabel: String
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-input AgentRelationshipRoleCreateParams {
-	"""
-	The human readable name of the role, inverse from the object to the subject. For example, 'is member of'.
-	"""
-	roleLabel: String!
-
-	"""
-	The human readable name of the role, inverse from the object to the subject. For example, 'has member'.
-	"""
-	inverseRoleLabel: String
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-type AgentRelationshipRoleResponse {
-	agentRelationshipRole: AgentRelationshipRole
-}
-
-input AgentRelationshipRoleUpdateParams {
-	id: ID!
-
-	"""
-	The human readable name of the role, inverse from the object to the subject. For example, 'is member of'.
-	"""
-	roleLabel: String
-
-	"""
-	The human readable name of the role, inverse from the object to the subject. For example, 'has member'.
-	"""
-	inverseRoleLabel: String
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-input AgentRelationshipUpdateParams {
-	id: ID!
-
-	"""
-	(`Agent`) The subject of a relationship between 2 agents.  For example, if Mary is a member of a group, then Mary is the subject.
-	"""
-	subject: ID
-
-	"""
-	(`Agent`) The object of a relationship between 2 agents.  For example, if Mary is a member of a group, then the group is the object.
-	"""
-	object: ID
-
-	"""
-	(`AgentRelationshipRole`) The role of an economic relationship that exists between 2 agents, such as member, trading partner.
-	"""
-	relationship: ID
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-"""
 Query parameters for reading `EconomicResource`s related to an `Agent`
 """
 input AgentResourceFilterParams {
@@ -587,73 +439,9 @@ input AgreementUpdateParams {
 }
 
 """
-A way to tie an economic event that is given in loose fulfilment for another economic event, without commitments or expectations.
-Supports the gift economy.
-"""
-type Appreciation {
-	id: ID!
-
-	"""
-	The economic event this appreciation has been given in acknowledgement of.
-	"""
-	appreciationOf: EconomicEvent!
-
-	"""
-	The economic event provided as a gift in this appreciation.
-	"""
-	appreciationWith: EconomicEvent!
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-input AppreciationCreateParams {
-	"""
-	(`EconomicEvent`) The economic event this appreciation has been given in acknowledgement of.
-	"""
-	appreciationOf: ID!
-
-	"""
-	(`EconomicEvent`) The economic event provided as a gift in this appreciation.
-	"""
-	appreciationWith: ID!
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-type AppreciationResponse {
-	appreciation: Appreciation
-}
-
-input AppreciationUpdateParams {
-	id: ID!
-
-	"""
-	(`EconomicEvent`) The economic event this appreciation has been given in acknowledgement of.
-	"""
-	appreciationOf: ID
-
-	"""
-	(`EconomicEvent`) The economic event provided as a gift in this appreciation.
-	"""
-	appreciationWith: ID
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-"""
 A claim for a future economic event(s) in reciprocity for an economic event that already occurred. For example, a claim for payment for goods received.
 """
 type Claim {
-	# TODO: Claim.settledBy
 	id: ID!
 
 	"""
@@ -700,6 +488,11 @@ type Claim {
 	The economic event which already occurred which this claim has been made against.
 	"""
 	triggeredBy: EconomicEvent!
+
+	"""
+	The economic events which completely or partially settle this claim.
+	"""
+	settledBy: [EconomicEvent!]
 
 	"""
 	The time the claim is expected to be settled.
@@ -1369,8 +1162,6 @@ input CommitmentUpdateParams {
 An observed economic flow, as opposed to a flow planned to happen in the future. This could reflect a change in the quantity of an economic resource. It is also defined by its behavior in relation to the economic resource (see `Action`)
 """
 type EconomicEvent {
-	# TODO: EconomicEvent.settles
-	# TODO: EconomicEvent.created
 	# TODO: EconomicEvent.image
 	id: ID!
 
@@ -1458,9 +1249,14 @@ type EconomicEvent {
 	# agreedIn: URI
 
 	"""
-	References another economic event that implied this economic event, often based on a prior agreement.
+	Used when an event was entered incorrectly and needs to be backed out or corrected: the economic event this one corrects.
 	"""
-	triggeredBy: EconomicEvent
+	corrects: EconomicEvent
+
+	"""
+	The date and time the economic event was created, from its id.
+	"""
+	created: DateTime
 	previous: [ProductionFlowItem!]
 	next: [ProductionFlowItem!]
 	# Bonfire-only: the `recurseLimit` argument
@@ -1482,8 +1278,6 @@ type EconomicEvent {
 	This economic event occurs as a reciprocal part of this agreement.
 	"""
 	reciprocalRealizationOf: Agreement
-	appreciationOf: [Appreciation!]
-	appreciatedBy: [Appreciation!]
 
 	"""
 	The place where an economic event occurs.  Usually mappable.
@@ -1499,6 +1293,11 @@ type EconomicEvent {
 	The commitments which this economic event completely or partially fulfills.
 	"""
 	fulfills: [Commitment!]
+
+	"""
+	The claims which this economic event completely or partially settles.
+	"""
+	settles: [Claim!]
 
 	"""
 	The intents this economic event satisfies.
@@ -1523,8 +1322,6 @@ type EconomicEvent {
 }
 
 input EconomicEventCreateParams {
-	# TODO: EconomicEventCreateParams.settles
-	# TODO: EconomicEventCreateParams.created
 	# TODO: EconomicEventCreateParams.image
 	"""
 	(`Action`) Relates an economic event to a verb, such as consume, produce, work, improve, etc.
@@ -1563,6 +1360,11 @@ input EconomicEventCreateParams {
 	(`Commitment`) The commitments this economic event fulfills.
 	"""
 	fulfills: [ID!]
+
+	"""
+	(`Claim`) The claims this economic event settles.
+	"""
+	settles: [ID!]
 
 	"""
 	(`EconomicResource`) Economic resource involved in the economic event.
@@ -1633,9 +1435,9 @@ input EconomicEventCreateParams {
 	reciprocalRealizationOf: ID
 
 	"""
-	(`EconomicEvent`) References another economic event that implied this economic event, often based on a prior agreement.
+	(`EconomicEvent`) Used when an event was entered incorrectly and needs to be backed out or corrected: the economic event this one corrects.
 	"""
-	triggeredBy: ID
+	corrects: ID
 
 	"""
 	(`EconomicResource`) Additional economic resource on the economic event when needed by the receiver. Used when a transfer or move, or sometimes other actions, requires explicitly identifying an economic resource on the receiving side.
@@ -1661,19 +1463,12 @@ type EconomicEventResponse {
 	economicEvent: EconomicEvent!
 
 	"""
-	Any reciprocal events created by found value calculations.
-	"""
-	reciprocalEvents: [EconomicEvent!]
-
-	"""
 	Details of any newly created `EconomicResource`, for events that create new resources.
 	"""
 	economicResource: EconomicResource
 }
 
 input EconomicEventUpdateParams {
-	# TODO: EconomicEventUpdateParams.settles
-	# TODO: EconomicEventUpdateParams.created
 	# TODO: EconomicEventUpdateParams.image
 	id: ID!
 
@@ -1696,11 +1491,6 @@ input EconomicEventUpdateParams {
 	reciprocalRealizationOf: ID
 
 	"""
-	(`EconomicEvent`) References another economic event that implied this economic event, often based on a prior agreement.
-	"""
-	triggeredBy: ID
-
-	"""
 	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
 	"""
 	inScopeOf: [ID!]
@@ -1714,6 +1504,11 @@ input EconomicEventUpdateParams {
 	(`Commitment`) The commitments this economic event fulfills. A list replaces the current ones, an empty list clears them, and leaving it out keeps them.
 	"""
 	fulfills: [ID!]
+
+	"""
+	(`Claim`) The claims this economic event settles. A list replaces the current ones, an empty list clears them, and leaving it out keeps them.
+	"""
+	settles: [ID!]
 
 	"""
 	The state of the desired economic resource (such as pass or fail), after coming out of a test or review process. If included on an output event, this will update the state of the resource.
@@ -1750,11 +1545,6 @@ type EconomicResource {
 	Sometimes called serial number, used when each item must have a traceable identifier (like a computer). Could also be used for other unique tracking identifiers needed for resources.
 	"""
 	trackingIdentifier: String
-
-	"""
-	Lot or batch of an economic resource, used to track forward or backwards to all occurrences of resources of that lot. Note more than one resource can be of the same lot.
-	"""
-	lot: ProductBatch
 
 	"""
 	The uri to an image relevant to the resource, such as a photo, diagram, etc.
@@ -1800,6 +1590,12 @@ type EconomicResource {
 	The agent currently with primary rights and responsibilites for the economic resource. It is the agent that is associated with the accountingQuantity of the economic resource.
 	"""
 	primaryAccountable: Agent
+
+	# Bonfire-only: the spec allows scope on Process only
+	"""
+	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
+	"""
+	inScopeOf: [AccountingScope!]
 
 	"""
 	Used when a stock economic resource contains units also defined as economic resources.
@@ -1847,11 +1643,6 @@ input EconomicResourceCreateParams {
 	trackingIdentifier: String
 
 	"""
-	(`ProductBatch`) Lot or batch of an economic resource, used to track forward or backwards to all occurrences of resources of that lot. Note more than one resource can be of the same lot.
-	"""
-	lot: ID
-
-	"""
 	The uri to an image relevant to the resource, such as a photo, diagram, etc.
 	"""
 	image: URI
@@ -1870,6 +1661,12 @@ input EconomicResourceCreateParams {
 	A textual description or comment.
 	"""
 	note: String
+
+	# Bonfire-only: the spec allows scope on Process only
+	"""
+	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
+	"""
+	inScopeOf: [ID!]
 
 	"""
 	Tags/Categories in a taxonomy, linked to resourceClassifiedAs:
@@ -1953,7 +1750,6 @@ union EventOrCommitment = EconomicEvent | Commitment
 A planned economic flow which has not been committed to, which can lead to economic events (sometimes through commitments).
 """
 type Intent {
-	# TODO: Intent.minimumQuantity
 	# TODO: Intent.plannedWithin
 	id: ID!
 
@@ -2022,6 +1818,11 @@ type Intent {
 	The total quantity of the offered resource available.
 	"""
 	availableQuantity: Measure
+
+	"""
+	The least quantity of the resource that is wanted or offered.
+	"""
+	minimumQuantity: Measure
 
 	"""
 	The planned beginning of the intent.
@@ -2100,7 +1901,6 @@ type Intent {
 }
 
 input IntentCreateParams {
-	# TODO: IntentCreateParams.minimumQuantity
 	# TODO: IntentCreateParams.plannedWithin
 	"""
 	(`Action`) Relates an intent to a verb, such as consume, produce, work, improve, etc.
@@ -2169,6 +1969,11 @@ input IntentCreateParams {
 	availableQuantity: IMeasure
 
 	"""
+	The least quantity of the resource that is wanted or offered.
+	"""
+	minimumQuantity: IMeasure
+
+	"""
 	The planned beginning of the intent.
 	"""
 	hasBeginning: DateTime
@@ -2232,7 +2037,6 @@ type IntentResponse {
 }
 
 input IntentUpdateParams {
-	# TODO: IntentUpdateParams.minimumQuantity
 	# TODO: IntentUpdateParams.plannedWithin
 	id: ID!
 
@@ -2295,6 +2099,11 @@ input IntentUpdateParams {
 	The total quantity of the offered resource available.
 	"""
 	availableQuantity: IMeasure
+
+	"""
+	The least quantity of the resource that is wanted or offered.
+	"""
+	minimumQuantity: IMeasure
 
 	"""
 	The planned beginning of the intent.
@@ -2376,10 +2185,6 @@ type Organization {
 	A textual description or comment.
 	"""
 	note: String
-	relationships(roleId: ID): [AgentRelationship!]
-	relationshipsAsSubject(roleId: ID): [AgentRelationship!]
-	relationshipsAsObject(roleId: ID): [AgentRelationship!]
-	roles: [AgentRelationshipRole!]
 
 	"""
 	The main place an agent is located, often an address where activities occur and mail can be sent. This is usually a mappable geographic location.  It also could be a website address, as in the case of agents who have no physical location.
@@ -2426,10 +2231,6 @@ type Person {
 	A textual description or comment.
 	"""
 	note: String
-	relationships(roleId: ID): [AgentRelationship!]
-	relationshipsAsSubject(roleId: ID): [AgentRelationship!]
-	relationshipsAsObject(roleId: ID): [AgentRelationship!]
-	roles: [AgentRelationshipRole!]
 
 	"""
 	The main place an agent is located, often an address where activities occur and mail can be sent. This is usually a mappable geographic location.  It also could be a website address, as in the case of agents who have no physical location.
@@ -2482,11 +2283,6 @@ type Plan {
 	note: String
 
 	"""
-	This plan refines a scenario, making it operational.
-	"""
-	refinementOf: Scenario
-
-	"""
 	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
 	"""
 	inScopeOf: [AccountingScope!]
@@ -2519,11 +2315,6 @@ input PlanCreateParams {
 	A textual description or comment.
 	"""
 	note: String
-
-	"""
-	(`Scenario`) This plan refines a scenario, making it operational.
-	"""
-	refinementOf: ID
 }
 
 """
@@ -2562,11 +2353,6 @@ input PlanUpdateParams {
 	A textual description or comment.
 	"""
 	note: String
-
-	"""
-	(`Scenario`) This plan refines a scenario, making it operational.
-	"""
-	refinementOf: ID
 }
 
 """
@@ -2643,11 +2429,6 @@ type Process {
 	committedOutputs(filter: ProcessCommitmentFilterParams): [Commitment!]
 	intendedInputs(filter: ProcessIntentFilterParams): [Intent!]
 	intendedOutputs(filter: ProcessIntentFilterParams): [Intent!]
-
-	"""
-	The process with its inputs and outputs is part of the scenario.
-	"""
-	nestedIn: Scenario
 
 	"""
 	Tags/Categories in a taxonomy, linked to resourceClassifiedAs:
@@ -2821,69 +2602,6 @@ input ProcessUpdateParams {
 	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
 	"""
 	classifiedAs: [URI!]
-}
-
-"""
-A lot or batch, defining a resource produced at the same time in the same way.
-From DataFoodConsortium vocabulary https://datafoodconsortium.gitbook.io/dfc-standard-documentation/.
-"""
-type ProductBatch {
-	id: ID!
-
-	"""
-	The standard unique identifier of the batch.
-	"""
-	batchNumber: String!
-
-	"""
-	Expiration date of the batch, commonly used for food.
-	"""
-	expiryDate: DateTime
-
-	"""
-	Date the batch was produced.  Can be derived from the economic event of production.
-	"""
-	productionDate: DateTime
-}
-
-input ProductBatchCreateParams {
-	"""
-	The standard unique identifier of the batch.
-	"""
-	batchNumber: String!
-
-	"""
-	Expiration date of the batch, commonly used for food.
-	"""
-	expiryDate: DateTime
-
-	"""
-	Date the batch was produced.  Can be derived from the economic event of production.
-	"""
-	productionDate: DateTime
-}
-
-type ProductBatchResponse {
-	productBatch: ProductBatch!
-}
-
-input ProductBatchUpdateParams {
-	id: ID!
-
-	"""
-	The standard unique identifier of the batch.
-	"""
-	batchNumber: String
-
-	"""
-	Expiration date of the batch, commonly used for food.
-	"""
-	expiryDate: DateTime
-
-	"""
-	Date the batch was produced.  Can be derived from the economic event of production.
-	"""
-	productionDate: DateTime
 }
 
 union ProductionFlowItem = Process | EconomicResource
@@ -3669,7 +3387,6 @@ Specification of a kind of resource. Could define a material item, service, digi
 Used instead of a classification when more information is needed, particularly for recipes.
 """
 type ResourceSpecification {
-	# TODO: ResourceSpecification.mediumOfExchange
 	id: ID!
 
 	"""
@@ -3695,7 +3412,7 @@ type ResourceSpecification {
 	"""
 	The default unit used for the resource itself.
 	"""
-	defaultUnitOfResource: Unit ## TODO
+	defaultUnitOfResource: Unit
 	"""
 	The default unit used for use or work.
 	"""
@@ -3705,6 +3422,11 @@ type ResourceSpecification {
 	Defines if any resource of that type can be freely substituted for any other resource of that type when used, consumed, traded, etc.
 	"""
 	substitutable: Boolean
+
+	"""
+	Defines if a resource of that type is used as a medium of exchange, such as money or a voucher.
+	"""
+	mediumOfExchange: Boolean
 
 	conformingResources: [EconomicResource!]
 
@@ -3716,7 +3438,6 @@ type ResourceSpecification {
 }
 
 input ResourceSpecificationCreateParams {
-	# TODO: ResourceSpecificationCreateParams.mediumOfExchange
 	"""
 	An informal or formal textual identifier for a type of resource. Does not imply uniqueness.
 	"""
@@ -3740,7 +3461,7 @@ input ResourceSpecificationCreateParams {
 	"""
 	(`Unit`) The default unit used for the resource itself.
 	"""
-	defaultUnitOfResource: ID ## TODO
+	defaultUnitOfResource: ID
 	"""
 	(`Unit`) The default unit used for use or work.
 	"""
@@ -3750,6 +3471,11 @@ input ResourceSpecificationCreateParams {
 	Defines if any resource of that type can be freely substituted for any other resource of that type when used, consumed, traded, etc.
 	"""
 	substitutable: Boolean
+
+	"""
+	Defines if a resource of that type is used as a medium of exchange, such as money or a voucher.
+	"""
+	mediumOfExchange: Boolean
 
 	"""
 	Tags/Categories in a taxonomy, linked to resourceClassifiedAs:
@@ -3763,7 +3489,6 @@ type ResourceSpecificationResponse {
 }
 
 input ResourceSpecificationUpdateParams {
-	# TODO: ResourceSpecificationUpdateParams.mediumOfExchange
 	id: ID!
 
 	"""
@@ -3789,7 +3514,7 @@ input ResourceSpecificationUpdateParams {
 	"""
 	(`Unit`) The default unit used for the resource itself.
 	"""
-	defaultUnitOfResource: ID ## TODO
+	defaultUnitOfResource: ID
 	"""
 	(`Unit`) The default unit used for use or work.
 	"""
@@ -3801,194 +3526,15 @@ input ResourceSpecificationUpdateParams {
 	substitutable: Boolean
 
 	"""
+	Defines if a resource of that type is used as a medium of exchange, such as money or a voucher.
+	"""
+	mediumOfExchange: Boolean
+
+	"""
 	Tags/Categories in a taxonomy, linked to resourceClassifiedAs:
 	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
 	"""
 	tags: [ID!] ## added for Bonfire
-}
-
-"""
-An estimated or analytical logical collection of higher level processes used for budgeting, analysis, plan refinement, etc.
-"""
-type Scenario {
-	id: ID!
-
-	"""
-	An informal or formal textual identifier for a scenario. Does not imply uniqueness.
-	"""
-	name: String!
-
-	"""
-	The beginning date/time of the scenario, often the beginning of an accounting period.
-	"""
-	hasBeginning: DateTime
-
-	"""
-	The ending date/time of the scenario, often the end of an accounting period.
-	"""
-	hasEnd: DateTime
-
-	"""
-	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
-	"""
-	inScopeOf: [AccountingScope!]
-
-	"""
-	The scenario definition for this scenario, for example yearly budget.
-	"""
-	definedAs: ScenarioDefinition
-
-	"""
-	This scenario refines another scenario, often as time moves closer or for more detail.
-	"""
-	refinementOf: Scenario
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-input ScenarioCreateParams {
-	"""
-	An informal or formal textual identifier for a scenario. Does not imply uniqueness.
-	"""
-	name: String!
-
-	"""
-	(`ScenarioDefinition`) The scenario definition for this scenario, for example yearly budget.
-	"""
-	definedAs: ID!
-
-	"""
-	The beginning date/time of the scenario, often the beginning of an accounting period.
-	"""
-	hasBeginning: DateTime
-
-	"""
-	The ending date/time of the scenario, often the end of an accounting period.
-	"""
-	hasEnd: DateTime
-
-	"""
-	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
-	"""
-	inScopeOf: [ID!]
-
-	"""
-	(`Scenario`) This scenario refines another scenario, often as time moves closer or for more detail.
-	"""
-	refinementOf: ID
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-"""
-The type definition of one or more scenarios, such as Yearly Budget.
-"""
-type ScenarioDefinition {
-	id: ID!
-
-	"""
-	An informal or formal textual identifier for a scenario definition. Does not imply uniqueness.
-	"""
-	name: String!
-
-	"""
-	The duration of the scenario, often an accounting period.
-	"""
-	hasDuration: Duration
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-input ScenarioDefinitionCreateParams {
-	"""
-	An informal or formal textual identifier for a scenario definition. Does not imply uniqueness.
-	"""
-	name: String
-
-	"""
-	The duration of the scenario, often an accounting period.
-	"""
-	hasDuration: IDuration
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-type ScenarioDefinitionResponse {
-	scenarioDefinition: ScenarioDefinition
-}
-
-input ScenarioDefinitionUpdateParams {
-	id: ID!
-
-	"""
-	An informal or formal textual identifier for a scenario definition. Does not imply uniqueness.
-	"""
-	name: String!
-
-	"""
-	The duration of the scenario, often an accounting period.
-	"""
-	hasDuration: IDuration
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-type ScenarioResponse {
-	scenario: Scenario
-}
-
-input ScenarioUpdateParams {
-	id: ID!
-
-	"""
-	An informal or formal textual identifier for a scenario. Does not imply uniqueness.
-	"""
-	name: String
-
-	"""
-	(`ScenarioDefinition`) The scenario definition for this scenario, for example yearly budget.
-	"""
-	definedAs: ID!
-
-	"""
-	The beginning date/time of the scenario, often the beginning of an accounting period.
-	"""
-	hasBeginning: DateTime
-
-	"""
-	The ending date/time of the scenario, often the end of an accounting period.
-	"""
-	hasEnd: DateTime
-
-	"""
-	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
-	"""
-	inScopeOf: [ID!]
-
-	"""
-	(`Scenario`) This scenario refines another scenario, often as time moves closer or for more detail.
-	"""
-	refinementOf: ID
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
 }
 
 # Settlement removed from VF 1.0, replaced by EconomicEvent.settles and Claim.settledBy
@@ -4128,26 +3674,6 @@ type ValueFlowsQuery {
 	"""
 	people(start: ID, limit: Int): [Person!]
 
-	"""
-	Retrieve details of an agent relationship by its ID
-	"""
-	agentRelationship(id: ID): AgentRelationship
-
-	"""
-	Retrieve details of all the relationships between all agents registered in this collaboration space
-	"""
-	agentRelationships(start: ID, limit: Int): [AgentRelationship!]
-
-	"""
-	Retrieve details of an agent relationship role by its ID
-	"""
-	agentRelationshipRole(id: ID): AgentRelationshipRole
-
-	"""
-	Retrieve all possible kinds of associations that agents may have with one another in this collaboration space
-	"""
-	agentRelationshipRoles(start: ID, limit: Int): [AgentRelationshipRole!]
-
 	agreement(id: ID): Agreement
 	"Relay connection of the agreements the current user may see"
 	agreements(
@@ -4216,9 +3742,6 @@ type ValueFlowsQuery {
 		before: String
 	): EconomicResourceConnection!
 
-	productBatch(id: ID): ProductBatch
-	productBatches(start: ID, limit: Int): [ProductBatch!]
-
 	process(id: ID): Process
 	"Relay connection of the processes that are not deleted and that the current user may see"
 	processes(
@@ -4278,11 +3801,6 @@ type ValueFlowsQuery {
 
 	recipeExchange(id: ID): RecipeExchange
 	recipeExchanges(start: ID, limit: Int): [RecipeExchange!]
-
-	scenario(id: ID): Scenario
-	scenarios(start: ID, limit: Int): [Scenario!]
-	scenarioDefinition(id: ID): ScenarioDefinition
-	scenarioDefinitions(start: ID, limit: Int): [ScenarioDefinition!]
 
 	## Bonfire additional queries:
 
@@ -4366,21 +3884,6 @@ type ValueFlowsMutation {
 	"""
 	deleteOrganization(id: ID!): Boolean
 
-	createAgentRelationship(
-		relationship: AgentRelationshipCreateParams!
-	): AgentRelationshipResponse
-	updateAgentRelationship(
-		relationship: AgentRelationshipUpdateParams!
-	): AgentRelationshipResponse
-	deleteAgentRelationship(id: ID!): Boolean
-	createAgentRelationshipRole(
-		agentRelationshipRole: AgentRelationshipRoleCreateParams
-	): AgentRelationshipRoleResponse
-	updateAgentRelationshipRole(
-		agentRelationshipRole: AgentRelationshipRoleUpdateParams
-	): AgentRelationshipRoleResponse
-	deleteAgentRelationshipRole(id: ID!): Boolean
-
 	createValueCalculation(
 		valueCalculation: ValueCalculationCreateParams!
 	): ValueCalculationResponse
@@ -4392,14 +3895,6 @@ type ValueFlowsMutation {
 	createAgreement(agreement: AgreementCreateParams): AgreementResponse
 	updateAgreement(agreement: AgreementUpdateParams): AgreementResponse
 	deleteAgreement(id: ID!): Boolean
-
-	createAppreciation(
-		appreciation: AppreciationCreateParams!
-	): AppreciationResponse
-	updateAppreciation(
-		appreciation: AppreciationUpdateParams!
-	): AppreciationResponse
-	deleteAppreciation(id: ID!): Boolean
 
 	createClaim(claim: ClaimCreateParams!): ClaimResponse
 	updateClaim(claim: ClaimUpdateParams!): ClaimResponse
@@ -4437,14 +3932,6 @@ type ValueFlowsMutation {
 		resource: EconomicResourceUpdateParams!
 	): EconomicResourceResponse
 	deleteEconomicResource(id: ID!): Boolean
-
-	createProductBatch(
-		productBatch: ProductBatchCreateParams!
-	): ProductBatchResponse
-	updateProductBatch(
-		productBatch: ProductBatchUpdateParams!
-	): ProductBatchResponse
-	deleteProductBatch(id: ID!): Boolean
 
 	createProcess(process: ProcessCreateParams!): ProcessResponse
 	updateProcess(process: ProcessUpdateParams!): ProcessResponse
@@ -4533,16 +4020,6 @@ type ValueFlowsMutation {
 	): RecipeExchangeResponse
 	deleteRecipeExchange(id: ID!): Boolean
 
-	createScenario(plan: ScenarioCreateParams!): ScenarioResponse
-	updateScenario(plan: ScenarioUpdateParams!): ScenarioResponse
-	deleteScenario(id: ID!): Boolean
-	createScenarioDefinition(
-		plan: ScenarioDefinitionCreateParams!
-	): ScenarioDefinitionResponse
-	updateScenarioDefinition(
-		plan: ScenarioDefinitionUpdateParams!
-	): ScenarioDefinitionResponse
-	deleteScenarioDefinition(id: ID!): Boolean
 }
 
 ## Bonfire additional types:
