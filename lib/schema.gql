@@ -22,6 +22,9 @@ type Action {
 	"A display label for the action."
 	label: String!
 
+	"A short description of what the action does."
+	note: String
+
 	"The accounting effect of an economic event on a resource."
 	# "increment", "decrement", "decrementIncrement", "incrementTo", "notApplicable"
 	accountingEffect: String!
@@ -272,7 +275,8 @@ Query parameters for reading `Plan`s related to an `Agent`
 """
 input AgentPlanFilterParams {
 	searchString: String
-	finished: Boolean
+	# `finished` is commented out: a plan has no `finished` in the spec
+	# finished: Boolean
 }
 
 """
@@ -396,6 +400,46 @@ type AgreementBundle {
 	The agreements in the bundle.
 	"""
 	bundles: [Agreement!]
+}
+
+input AgreementBundleCreateParams {
+	"""
+	An informal or formal textual identifier for an agreement bundle. Does not imply uniqueness.
+	"""
+	name: String!
+
+	"""
+	A textual description or comment.
+	"""
+	note: String
+
+	"""
+	(`Agreement`) The agreements in the bundle. An agreement is in at most one bundle.
+	"""
+	bundles: [ID!]
+}
+
+input AgreementBundleUpdateParams {
+	id: ID!
+
+	"""
+	An informal or formal textual identifier for an agreement bundle. Does not imply uniqueness.
+	"""
+	name: String
+
+	"""
+	A textual description or comment.
+	"""
+	note: String
+
+	"""
+	(`Agreement`) The agreements in the bundle. A list replaces the current ones, an empty list clears them, and leaving it out keeps them.
+	"""
+	bundles: [ID!]
+}
+
+type AgreementBundleResponse {
+	agreementBundle: AgreementBundle
 }
 
 input AgreementCreateParams {
@@ -765,6 +809,7 @@ type ValueCalculationResponse {
 A planned economic flow that has been promised by an agent to another agent.
 """
 type Commitment {
+	# the TODO marker for `Commitment.plannedWithin` is replaced by the field below, now that plans are stored
 	id: ID!
 
 	"""
@@ -905,6 +950,11 @@ type Commitment {
 	Represents a desired deliverable expected from this plan.
 	"""
 	independentDemandOf: Plan
+
+	"""
+	The commitment is part of the plan.
+	"""
+	plannedWithin: Plan
 }
 
 input CommitmentCreateParams {
@@ -997,6 +1047,11 @@ input CommitmentCreateParams {
 	(`Plan`) Represents a desired deliverable expected from this plan.
 	"""
 	independentDemandOf: ID
+
+	"""
+	(`Plan`) The commitment is part of the plan.
+	"""
+	plannedWithin: ID
 
 	"""
 	(`SpatialThing`) The place where an commitment occurs.  Usually mappable.
@@ -1123,6 +1178,11 @@ input CommitmentUpdateParams {
 	(`Plan`) Represents a desired deliverable expected from this plan.
 	"""
 	independentDemandOf: ID
+
+	"""
+	(`Plan`) The commitment is part of the plan.
+	"""
+	plannedWithin: ID
 
 	"""
 	(`SpatialThing`) The place where an commitment occurs.  Usually mappable.
@@ -1552,6 +1612,11 @@ type EconomicResource {
 	image: URI
 
 	"""
+	The uris of the images relevant to the resource, in the order they were added.
+	"""
+	imageList: [URI!]
+
+	"""
 	The current amount and unit of the economic resource for which the agent has primary rights and responsibilities, sometimes thought of as ownership. This can be either stored or derived from economic events affecting the resource.
 	"""
 	accountingQuantity: Measure
@@ -1632,10 +1697,11 @@ input EconomicResourceCreateParams {
 	"""
 	name: String
 
-	"""
-	(`ResourceSpecification`) The primary resource specification or definition of an existing or potential economic resource. A resource will have only one, as this specifies exactly what the resource is.
-	"""
-	conformsTo: ID
+	# not an input: an event sets the specification of a new resource with `resourceConformsTo`
+	# """
+	# (`ResourceSpecification`) The primary resource specification or definition of an existing or potential economic resource. A resource will have only one, as this specifies exactly what the resource is.
+	# """
+	# conformsTo: ID
 
 	"""
 	Sometimes called serial number, used when each item must have a traceable identifier (like a computer). Could also be used for other unique tracking identifiers needed for resources.
@@ -1648,14 +1714,21 @@ input EconomicResourceCreateParams {
 	image: URI
 
 	"""
+	The uris of the images relevant to the resource. Replaces the list when given.
+	"""
+	imageList: [URI!]
+
+	# Bonfire-only
+	"""
 	(`EconomicResource`) Used when a stock economic resource contains items also defined as economic resources.
 	"""
 	containedIn: ID
 
-	"""
-	(`SpatialThing`) The current place an economic resource is located.  Could be at any level of granularity, from a town to an address to a warehouse location.  Usually mappable.
-	"""
-	currentLocation: ID
+	# not an input: an event sets the location of a new resource with `atLocation` or `toLocation`
+	# """
+	# (`SpatialThing`) The current place an economic resource is located.  Could be at any level of granularity, from a town to an address to a warehouse location.  Usually mappable.
+	# """
+	# currentLocation: ID
 
 	"""
 	A textual description or comment.
@@ -1694,6 +1767,12 @@ input EconomicResourceUpdateParams {
 	"""
 	image: URI
 
+	"""
+	The uris of the images relevant to the resource. Replaces the list when given.
+	"""
+	imageList: [URI!]
+
+	# Bonfire-only
 	"""
 	(`EconomicResource`) Used when a stock economic resource contains items also defined as economic resources.
 	"""
@@ -1750,7 +1829,7 @@ union EventOrCommitment = EconomicEvent | Commitment
 A planned economic flow which has not been committed to, which can lead to economic events (sometimes through commitments).
 """
 type Intent {
-	# TODO: Intent.plannedWithin
+	# the TODO marker for `Intent.plannedWithin` is replaced by the field at the end of the type, now that plans are stored
 	id: ID!
 
 	"""
@@ -1855,6 +1934,11 @@ type Intent {
 	image: URI
 
 	"""
+	The uris of the images relevant to the intent, in the order they were added.
+	"""
+	imageList: [URI!]
+
+	"""
 	A textual description or comment.
 	"""
 	note: String
@@ -1898,10 +1982,20 @@ type Intent {
 	publishedIn: [Proposal!]
 
 	canonicalUrl: URI ## added for Bonfire
+
+	"""
+	The intent is part of the plan.
+	"""
+	plannedWithin: Plan
 }
 
 input IntentCreateParams {
-	# TODO: IntentCreateParams.plannedWithin
+	# the TODO marker for `IntentCreateParams.plannedWithin` is replaced by the field below, now that plans are stored
+	"""
+	(`Plan`) The intent is part of the plan.
+	"""
+	plannedWithin: ID
+
 	"""
 	(`Action`) Relates an intent to a verb, such as consume, produce, work, improve, etc.
 	"""
@@ -1999,6 +2093,11 @@ input IntentCreateParams {
 	image: URI
 
 	"""
+	The uris of the images relevant to the intent. Replaces the list when given.
+	"""
+	imageList: [URI!]
+
+	"""
 	A textual description or comment.
 	"""
 	note: String
@@ -2037,8 +2136,13 @@ type IntentResponse {
 }
 
 input IntentUpdateParams {
-	# TODO: IntentUpdateParams.plannedWithin
+	# the TODO marker for `IntentUpdateParams.plannedWithin` is replaced by the field below, now that plans are stored
 	id: ID!
+
+	"""
+	(`Plan`) The intent is part of the plan.
+	"""
+	plannedWithin: ID
 
 	"""
 	An informal or formal textual identifier for an intent. Does not imply uniqueness.
@@ -2131,6 +2235,11 @@ input IntentUpdateParams {
 	image: URI
 
 	"""
+	The uris of the images relevant to the intent. Replaces the list when given.
+	"""
+	imageList: [URI!]
+
+	"""
 	The intent is complete or not.  This is irrespective of if the original goal has been met, and indicates that no more will be done.
 	"""
 	finished: Boolean
@@ -2168,6 +2277,7 @@ input IntentUpdateParams {
 A formal or informal group, or legal organization.
 """
 type Organization {
+	# TODO: Organization.classifiedAs (Organization comes from an optional external module)
 	# implements Agent {
 	id: ID!
 
@@ -2293,6 +2403,17 @@ type Plan {
 	deletable: Boolean
 	processes(filter: PlanProcessFilterParams): [Process!]
 	independentDemands: [Commitment!]
+
+	"""
+	The commitments that are part of the plan, outside any of its processes.
+	"""
+	nonProcessCommitments: [Commitment!]
+
+	# Bonfire-only
+	"""
+	The intents that are part of the plan.
+	"""
+	intents: [Intent!]
 }
 
 input PlanCreateParams {
@@ -2315,6 +2436,12 @@ input PlanCreateParams {
 	A textual description or comment.
 	"""
 	note: String
+
+	# Bonfire-only: the spec has no scope on a plan's input
+	"""
+	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
+	"""
+	inScopeOf: [ID!]
 }
 
 """
@@ -2322,8 +2449,10 @@ Query parameters for reading `Process`es related to a `Plan`
 """
 input PlanProcessFilterParams {
 	searchString: String
-	after: DateTime
-	before: DateTime
+	# removed from the offer until the process time-span filters can serve them: `startDate` and `endDate` were `after` and `before`, which the resolver skipped
+	# TODO: map `startDate` and `endDate` to the process time-span filters (`has_beginning`, `has_end`), then restore them
+	# startDate: DateTime
+	# endDate: DateTime
 	finished: Boolean
 }
 
@@ -2353,6 +2482,12 @@ input PlanUpdateParams {
 	A textual description or comment.
 	"""
 	note: String
+
+	# Bonfire-only: the spec has no scope on a plan's input
+	"""
+	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
+	"""
+	inScopeOf: [ID!]
 }
 
 """
@@ -2510,6 +2645,11 @@ type ProcessSpecification {
 	"""
 	note: String
 
+	"""
+	The uri to an image relevant to the entity, such as a photo, diagram, etc.
+	"""
+	image: URI
+
 	resourcesCurrentlyAtStage(
 		first: Int
 		after: String
@@ -2535,6 +2675,11 @@ input ProcessSpecificationCreateParams {
 	A textual description or comment.
 	"""
 	note: String
+
+	"""
+	The uri to an image relevant to the entity, such as a photo, diagram, etc.
+	"""
+	image: URI
 }
 
 type ProcessSpecificationResponse {
@@ -2553,6 +2698,11 @@ input ProcessSpecificationUpdateParams {
 	A textual description or comment.
 	"""
 	note: String
+
+	"""
+	The uri to an image relevant to the entity, such as a photo, diagram, etc.
+	"""
+	image: URI
 }
 
 input ProcessUpdateParams {
@@ -2956,10 +3106,11 @@ type RecipeFlow {
 	"""
 	effortQuantity: Measure
 
+	# removed: `recipeFlowResource: RecipeResource`, which `resourceConformsTo` replaces (the spec has no `RecipeResource`)
 	"""
-	The resource definition referenced by this flow in the recipe.
+	The primary resource specification or definition of an existing or potential economic resource. A resource will have only one, as this specifies exactly what the resource is.
 	"""
-	recipeFlowResource: RecipeResource
+	resourceConformsTo: ResourceSpecification
 
 	"""
 	Relates a process input or output to a verb, such as consume, produce, work, modify, etc.
@@ -2975,6 +3126,16 @@ type RecipeFlow {
 	Relates an output flow to its process in a recipe.
 	"""
 	recipeOutputOf: RecipeProcess
+
+	"""
+	Relates a flow to its exchange agreement in a recipe.
+	"""
+	recipeClauseOf: RecipeExchange
+
+	"""
+	Relates a flow to its exchange agreement in a recipe, as the reciprocal clause.
+	"""
+	recipeReciprocalClauseOf: RecipeExchange
 
 	"""
 	A textual description or comment.
@@ -2999,10 +3160,11 @@ input RecipeFlowCreateParams {
 	"""
 	action: ID!
 
+	# removed: `recipeFlowResource: ID!`, which `resourceConformsTo` replaces (the spec has no `RecipeResource`)
 	"""
-	(`RecipeResource`) The resource definition referenced by this flow in the recipe.
+	(`ResourceSpecification`) The primary resource specification or definition of an existing or potential economic resource. A resource will have only one, as this specifies exactly what the resource is.
 	"""
-	recipeFlowResource: ID!
+	resourceConformsTo: ID
 
 	"""
 	The amount and unit of the economic resource counted or inventoried.
@@ -3028,6 +3190,11 @@ input RecipeFlowCreateParams {
 	(`RecipeExchange`) Relates a flow to its exchange agreement in a recipe.
 	"""
 	recipeClauseOf: ID
+
+	"""
+	(`RecipeExchange`) Relates a flow to its exchange agreement in a recipe, as the reciprocal clause.
+	"""
+	recipeReciprocalClauseOf: ID
 
 	"""
 	(`ProcessSpecification`) References the ProcessSpecification of the last process the economic resource went through. Stage is used when the last process is important for finding proper resources, such as where the publishing process wants only documents that have gone through the editing process.
@@ -3058,10 +3225,11 @@ input RecipeFlowUpdateParams {
 	"""
 	action: ID
 
+	# removed: `recipeFlowResource: ID`, which `resourceConformsTo` replaces (the spec has no `RecipeResource`)
 	"""
-	(`RecipeResource`) The resource definition referenced by this flow in the recipe.
+	(`ResourceSpecification`) The primary resource specification or definition of an existing or potential economic resource. A resource will have only one, as this specifies exactly what the resource is.
 	"""
-	recipeFlowResource: ID
+	resourceConformsTo: ID
 
 	"""
 	The amount and unit of the economic resource counted or inventoried.
@@ -3082,6 +3250,16 @@ input RecipeFlowUpdateParams {
 	(`RecipeProcess`) Relates an output flow to its process in a recipe.
 	"""
 	recipeOutputOf: ID
+
+	"""
+	(`RecipeExchange`) Relates a flow to its exchange agreement in a recipe.
+	"""
+	recipeClauseOf: ID
+
+	"""
+	(`RecipeExchange`) Relates a flow to its exchange agreement in a recipe, as the reciprocal clause.
+	"""
+	recipeReciprocalClauseOf: ID
 
 	"""
 	(`ProcessSpecification`) References the ProcessSpecification of the last process the economic resource went through. Stage is used when the last process is important for finding proper resources, such as where the publishing process wants only documents that have gone through the editing process.
@@ -3133,10 +3311,28 @@ type RecipeExchangeResponse {
 Specifies a process in a recipe for use in planning from recipe.
 """
 type RecipeProcess {
-	# TODO: RecipeProcess.image
-	# TODO: RecipeProcess.hasRecipeInput
-	# TODO: RecipeProcess.hasRecipeOutput
 	id: ID!
+
+	"""
+	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
+	"""
+	processClassifiedAs: [URI!]
+
+	"""
+	The uri to an image relevant to the entity, such as a photo, diagram, etc.
+	"""
+	image: URI
+
+	"""
+	The recipe flows that are inputs of this process.
+	"""
+	hasRecipeInput: [RecipeFlow!]
+
+	"""
+	The recipe flows that are outputs of this process.
+	"""
+	hasRecipeOutput: [RecipeFlow!]
+
 
 	"""
 	An informal or formal textual identifier for a recipe process. Does not imply uniqueness.
@@ -3147,11 +3343,6 @@ type RecipeProcess {
 	The planned calendar duration of the process as defined for the recipe batch.
 	"""
 	hasDuration: Measure
-
-	"""
-	References a concept in a common taxonomy or other classification scheme for purposes of categorization.
-	"""
-	processClassifiedAs: [URI!]
 
 	"""
 	The standard specification or definition of a process.
@@ -3165,7 +3356,11 @@ type RecipeProcess {
 }
 
 input RecipeProcessCreateParams {
-	# TODO: RecipeProcessCreateParams.image
+	"""
+	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
+	"""
+	processClassifiedAs: [URI!]
+
 	"""
 	An informal or formal textual identifier for a recipe process. Does not imply uniqueness.
 	"""
@@ -3179,12 +3374,12 @@ input RecipeProcessCreateParams {
 	"""
 	(`ProcessSpecification`) The standard specification or definition of a process.
 	"""
-	processConformsTo: ID!
+	processConformsTo: ID
 
 	"""
-	References a concept in a common taxonomy or other classification scheme for purposes of categorization.
+	The uri to an image relevant to the entity, such as a photo, diagram, etc.
 	"""
-	processClassifiedAs: [URI!]
+	image: URI
 
 	"""
 	A textual description or comment.
@@ -3197,8 +3392,12 @@ type RecipeProcessResponse {
 }
 
 input RecipeProcessUpdateParams {
-	# TODO: RecipeProcessUpdateParams.image
 	id: ID!
+
+	"""
+	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
+	"""
+	processClassifiedAs: [URI!]
 
 	"""
 	An informal or formal textual identifier for a recipe process. Does not imply uniqueness.
@@ -3213,39 +3412,7 @@ input RecipeProcessUpdateParams {
 	"""
 	(`ProcessSpecification`) The standard specification or definition of a process.
 	"""
-	processConformsTo: ID!
-
-	"""
-	References a concept in a common taxonomy or other classification scheme for purposes of categorization.
-	"""
-	processClassifiedAs: [URI!]
-
-	"""
-	A textual description or comment.
-	"""
-	note: String
-}
-
-"""
-Specifies the resource as part of a recipe, for use in planning from recipe.
-"""
-type RecipeResource {
-	id: ID!
-
-	"""
-	An informal or formal textual identifier for a recipe resource. Does not imply uniqueness.
-	"""
-	name: String!
-
-	"""
-	The unit of inventory used for this resource in the recipe.
-	"""
-	unitOfResource: Unit
-
-	"""
-	The unit used for use action on this resource or work action in the recipe.
-	"""
-	unitOfEffort: Unit
+	processConformsTo: ID
 
 	"""
 	The uri to an image relevant to the entity, such as a photo, diagram, etc.
@@ -3256,29 +3423,56 @@ type RecipeResource {
 	A textual description or comment.
 	"""
 	note: String
-
-	"""
-	The primary resource specification or definition of an existing or potential economic resource. A resource will have only one, as this specifies exactly what the resource is.
-	"""
-	resourceConformsTo: ResourceSpecification
-
-	"""
-	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
-	"""
-	resourceClassifiedAs: [URI!]
-
-	"""
-	Defines if any resource of that type can be freely substituted for any other resource of that type when used, consumed, traded, etc.
-	"""
-	substitutable: Boolean
 }
+
+# removed: `RecipeResource` with its params and response, and the `recipeResource` queries and mutations. The spec has no such class: a recipe flow's resource is a `ResourceSpecification` (`resourceConformsTo`), which has the unit defaults. Left commented so it can come back.
+#
+# """
+# Specifies the resource as part of a recipe, for use in planning from recipe.
+# """
+# type RecipeResource {
+# 	id: ID!
+# 	name: String!
+# 	unitOfResource: Unit
+# 	unitOfEffort: Unit
+# 	image: URI
+# 	note: String
+# 	resourceConformsTo: ResourceSpecification
+# 	resourceClassifiedAs: [URI!]
+# 	substitutable: Boolean
+# }
+#
+# input RecipeResourceCreateParams {
+# 	name: String!
+# 	unitOfResource: ID
+# 	unitOfEffort: ID
+# 	substitutable: Boolean
+# 	image: URI
+# 	resourceConformsTo: ID
+# 	resourceClassifiedAs: [URI!]
+# 	note: String
+# }
+#
+# type RecipeResourceResponse {
+# 	recipeResource: RecipeResource
+# }
+#
+# input RecipeResourceUpdateParams {
+# 	id: ID!
+# 	name: String
+# 	unitOfResource: ID
+# 	unitOfEffort: ID
+# 	substitutable: Boolean
+# 	image: URI
+# 	resourceConformsTo: ID
+# 	resourceClassifiedAs: [URI!]
+# 	note: String
+# }
 
 """
 Specifies an exchange agreement as part of a recipe.
 """
 type RecipeExchange {
-	# TODO: RecipeExchange.recipeStipulates
-	# TODO: RecipeExchange.recipeStipulatesReciprocal
 	id: ID!
 
 	"""
@@ -3290,96 +3484,93 @@ type RecipeExchange {
 	A textual description or comment.
 	"""
 	note: String
+
+	"""
+	The recipe flows that are the clauses of this exchange.
+	"""
+	recipeStipulates: [RecipeFlow!]
+
+	"""
+	The recipe flows that are the reciprocal clauses of this exchange.
+	"""
+	recipeStipulatesReciprocal: [RecipeFlow!]
 }
 
-input RecipeResourceCreateParams {
+"""
+A recipe: what it makes and the processes it includes.
+"""
+type Recipe {
+	id: ID!
+
 	"""
-	An informal or formal textual identifier for a recipe resource. Does not imply uniqueness.
+	An informal or formal textual identifier for a recipe. Does not imply uniqueness.
 	"""
 	name: String!
 
 	"""
-	(`Unit`) The unit of inventory used for this resource in the recipe.
+	A textual description or comment.
 	"""
-	unitOfResource: ID
+	note: String
 
 	"""
-	(`Unit`) The unit used for use action on this resource or work action in the recipe.
+	The resource specification this recipe makes.
 	"""
-	unitOfEffort: ID
+	primaryOutput: ResourceSpecification
 
 	"""
-	Defines if any resource of that type can be freely substituted for any other resource of that type when used, consumed, traded, etc.
+	The recipe processes this recipe includes.
 	"""
-	substitutable: Boolean
+	recipeIncludes: [RecipeProcess!]
+}
 
+input RecipeCreateParams {
 	"""
-	The uri to an image relevant to the entity, such as a photo, diagram, etc.
+	An informal or formal textual identifier for a recipe. Does not imply uniqueness.
 	"""
-	image: URI
-
-	"""
-	(`ResourceSpecification`) The primary resource specification or definition of an existing or potential economic resource. A resource will have only one, as this specifies exactly what the resource is.
-	"""
-	resourceConformsTo: ID
-
-	"""
-	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
-	"""
-	resourceClassifiedAs: [URI!]
+	name: String!
 
 	"""
 	A textual description or comment.
 	"""
 	note: String
+
+	"""
+	(`ResourceSpecification`) The resource specification this recipe makes.
+	"""
+	primaryOutput: ID
+
+	"""
+	(`RecipeProcess`) The recipe processes this recipe includes.
+	"""
+	recipeIncludes: [ID!]
 }
 
-type RecipeResourceResponse {
-	recipeResource: RecipeResource
-}
-
-input RecipeResourceUpdateParams {
+input RecipeUpdateParams {
 	id: ID!
 
 	"""
-	An informal or formal textual identifier for a recipe resource. Does not imply uniqueness.
+	An informal or formal textual identifier for a recipe. Does not imply uniqueness.
 	"""
 	name: String
 
 	"""
-	(`Unit`) The unit of inventory used for this resource in the recipe.
-	"""
-	unitOfResource: ID
-
-	"""
-	(`Unit`) The unit used for use action on this resource or work action in the recipe.
-	"""
-	unitOfEffort: ID
-
-	"""
-	Defines if any resource of that type can be freely substituted for any other resource of that type when used, consumed, traded, etc.
-	"""
-	substitutable: Boolean
-
-	"""
-	The uri to an image relevant to the entity, such as a photo, diagram, etc.
-	"""
-	image: URI
-
-	"""
-	(`ResourceSpecification`) The primary resource specification or definition of an existing or potential economic resource. A resource will have only one, as this specifies exactly what the resource is.
-	"""
-	resourceConformsTo: ID
-
-	"""
-	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
-	"""
-	resourceClassifiedAs: [URI!]
-
-	"""
 	A textual description or comment.
 	"""
 	note: String
+
+	"""
+	(`ResourceSpecification`) The resource specification this recipe makes.
+	"""
+	primaryOutput: ID
+
+	"""
+	(`RecipeProcess`) The recipe processes this recipe includes, replacing those it included. Left out, they stay as they are.
+	"""
+	recipeIncludes: [ID!]
+}
+
+type RecipeResponse {
+	recipe: Recipe
 }
 
 """
@@ -3398,6 +3589,11 @@ type ResourceSpecification {
 	The uri to an image relevant to the entity, such as a photo, diagram, etc.
 	"""
 	image: URI
+
+	"""
+	The uris of the images relevant to the entity, in the order they were added.
+	"""
+	imageList: [URI!]
 
 	"""
 	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
@@ -3447,6 +3643,11 @@ input ResourceSpecificationCreateParams {
 	The uri to an image relevant to the entity, such as a photo, diagram, etc.
 	"""
 	image: URI
+
+	"""
+	The uris of the images relevant to the entity. Replaces the list when given.
+	"""
+	imageList: [URI!]
 
 	"""
 	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
@@ -3500,6 +3701,11 @@ input ResourceSpecificationUpdateParams {
 	The uri to an image relevant to the entity, such as a photo, diagram, etc.
 	"""
 	image: URI
+
+	"""
+	The uris of the images relevant to the entity. Replaces the list when given.
+	"""
+	imageList: [URI!]
 
 	"""
 	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
@@ -3684,7 +3890,13 @@ type ValueFlowsQuery {
 	): AgreementConnection!
 
 	claim(id: ID): Claim
-	claims(start: ID, limit: Int): [Claim!]
+	"Relay connection of the claims the current user may see"
+	claims(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): ClaimConnection!
 
 	valueCalculation(id: ID): ValueCalculation
 	"Relay connection of the value calculations that are not deleted"
@@ -3753,7 +3965,14 @@ type ValueFlowsQuery {
 	): ProcessConnection!
 
 	plan(id: ID): Plan
-	plans(start: ID, limit: Int): [Plan!]
+	# was `plans(start: ID, limit: Int): [Plan!]`, replaced by the Relay connection
+	"Relay connection of the plans the current user may see"
+	plans(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): PlanConnection!
 
 	commitment(id: ID): Commitment
 	"Relay connection of the commitments that are not deleted and that the current user may see, optionally narrowed by a filter"
@@ -3783,6 +4002,7 @@ type ValueFlowsQuery {
 
 	proposal(id: ID): Proposal
 	proposalList(id: ID): ProposalList
+	agreementBundle(id: ID): AgreementBundle
 	"Relay connection of the proposals the current user may see"
 	proposals(
 		filter: ProposalFilterParams
@@ -3792,15 +4012,41 @@ type ValueFlowsQuery {
 		before: String
 	): ProposalConnection!
 
-	recipeResource(id: ID): RecipeResource
-	recipeResources(start: ID, limit: Int): [RecipeResource!]
+	recipe(id: ID): Recipe
+	"Relay connection of the recipes the current user may see"
+	recipes(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): RecipeConnection!
+
+	# removed: `recipeResource(id: ID)` and `recipeResources(start: ID, limit: Int)`, with the `RecipeResource` type
 	recipeProcess(id: ID): RecipeProcess
-	recipeProcesses(start: ID, limit: Int): [RecipeProcess!]
+	"Relay connection of the recipe processes the current user may see"
+	recipeProcesses(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): RecipeProcessConnection!
 	recipeFlow(id: ID): RecipeFlow
-	recipeFlows(start: ID, limit: Int): [RecipeFlow!]
+	"Relay connection of the recipe flows the current user may see"
+	recipeFlows(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): RecipeFlowConnection!
 
 	recipeExchange(id: ID): RecipeExchange
-	recipeExchanges(start: ID, limit: Int): [RecipeExchange!]
+	"Relay connection of the recipe exchanges the current user may see"
+	recipeExchanges(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): RecipeExchangeConnection!
 
 	## Bonfire additional queries:
 
@@ -3991,6 +4237,9 @@ type ValueFlowsMutation {
 	# proposeTo(proposed: ID!, proposedTo: ID!): ProposedToResponse
 	# deleteProposedTo(id: ID!): Boolean
 
+	createAgreementBundle(agreementBundle: AgreementBundleCreateParams!): AgreementBundleResponse
+	updateAgreementBundle(agreementBundle: AgreementBundleUpdateParams!): AgreementBundleResponse
+
 	createProposalList(proposalList: ProposalListCreateParams!): ProposalListResponse
 	updateProposalList(proposalList: ProposalListUpdateParams!): ProposalListResponse
 
@@ -4004,13 +4253,10 @@ type ValueFlowsMutation {
 		recipeProcess: RecipeProcessUpdateParams
 	): RecipeProcessResponse
 	deleteRecipeProcess(id: ID!): Boolean
-	createRecipeResource(
-		recipeResource: RecipeResourceCreateParams
-	): RecipeResourceResponse
-	updateRecipeResource(
-		recipeResource: RecipeResourceUpdateParams
-	): RecipeResourceResponse
-	deleteRecipeResource(id: ID!): Boolean
+	# removed: `createRecipeResource`, `updateRecipeResource` and `deleteRecipeResource`, with the `RecipeResource` type
+	createRecipe(recipe: RecipeCreateParams!): RecipeResponse
+	updateRecipe(recipe: RecipeUpdateParams!): RecipeResponse
+	deleteRecipe(id: ID!): Boolean
 
 	createRecipeExchange(
 		recipeExchange: RecipeExchangeCreateParams
@@ -4040,6 +4286,72 @@ type AgreementConnection {
 type AgreementEdge {
 	cursor: String!
 	node: Agreement!
+}
+
+"A page of plans, as a Relay connection"
+type PlanConnection {
+	edges: [PlanEdge!]!
+	pageInfo: PageInfo!
+}
+
+type PlanEdge {
+	cursor: String!
+	node: Plan!
+}
+
+"A page of recipes, as a Relay connection"
+type RecipeConnection {
+	edges: [RecipeEdge!]!
+	pageInfo: PageInfo!
+}
+
+type RecipeEdge {
+	cursor: String!
+	node: Recipe!
+}
+
+"A page of recipe processes, as a Relay connection"
+type RecipeProcessConnection {
+	edges: [RecipeProcessEdge!]!
+	pageInfo: PageInfo!
+}
+
+type RecipeProcessEdge {
+	cursor: String!
+	node: RecipeProcess!
+}
+
+"A page of recipe flows, as a Relay connection"
+type RecipeFlowConnection {
+	edges: [RecipeFlowEdge!]!
+	pageInfo: PageInfo!
+}
+
+type RecipeFlowEdge {
+	cursor: String!
+	node: RecipeFlow!
+}
+
+"A page of recipe exchanges, as a Relay connection"
+type RecipeExchangeConnection {
+	edges: [RecipeExchangeEdge!]!
+	pageInfo: PageInfo!
+}
+
+type RecipeExchangeEdge {
+	cursor: String!
+	node: RecipeExchange!
+}
+
+"A page of claims, as a Relay connection"
+type ClaimConnection {
+	edges: [ClaimEdge!]!
+	pageInfo: PageInfo!
+}
+
+type ClaimEdge {
+	cursor: String!
+	node: Claim!
 }
 
 "A page of commitments, as a Relay connection"
