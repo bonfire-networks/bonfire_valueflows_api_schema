@@ -1,6 +1,7 @@
 """
 Types of things that can be observed or measured as part of `Observation`.
 """
+# Bonfire-only
 type ObservableProperty {
 	id: ID!
 
@@ -21,6 +22,7 @@ type ObservableProperty {
 Possible qualitative assessment of an `ObservableProperty`.
 (eg. property "contamination" may have phenomenon like "high", "some", "none")
 """
+# Bonfire-only
 type ObservablePhenomenon {
 	id: ID!
 
@@ -45,16 +47,19 @@ type ObservablePhenomenon {
 	note: String
 }
 
+# Bonfire-only
 """
 Can contain either a unit+measure or a qualitative assessment.
 """
 union ObservableResult = Measure | ObservablePhenomenon
 
+# Bonfire-only
 """
 Things that can be observed.
 """
 union ObservableObject = EconomicResource | Person | Organization
 
+# Bonfire-only
 """
 Agent (usually a person) or machine like a sensor that conducts observations.
 """
@@ -64,6 +69,7 @@ union Observer =
 	| EconomicResource
 	| ResourceSpecification
 
+# Bonfire-only
 """
 An observation event that records the measurement or assessement of an economic resource.
 """
@@ -364,6 +370,7 @@ type ObservablePhenomenonEdge {
 	node: ObservablePhenomenon!
 }
 
+# Bonfire-only
 type ValueflowsObserveQueries {
 	observation(id: ID): Observation
 	"Relay connection of the observations that are not deleted and that the current user may see"

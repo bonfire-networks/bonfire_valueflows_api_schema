@@ -105,8 +105,11 @@ interface Agent {
 	intents(filter: AgentIntentFilterParams): [Intent!]
 	proposals(filter: agentProposalSearchParams): [Proposal!]
 
+	# Bonfire-only
 	agentType: AgentType ## added for Bonfire
+	# Bonfire-only
 	canonicalUrl: String ## added for Bonfire
+	# Bonfire-only
 	displayUsername: String ## added for Bonfire
 }
 
@@ -296,6 +299,7 @@ input AgentResourceFilterParams {
 	page: Int
 }
 
+# Bonfire-only
 enum AgentType {
 	## added for Bonfire
 	Person
@@ -503,6 +507,7 @@ type Claim {
 	"""
 	receiver: Agent!
 
+	# Bonfire-only
 	"""
 	Specifies if a calculation will be applied to this claim when an economic event is logged.
 	"""
@@ -713,6 +718,7 @@ input ClaimUpdateParams {
 	inScopeOf: [ID!]
 }
 
+# Bonfire-only
 """
 A calculation performed using custom formulas for a certain context.
 """
@@ -926,6 +932,7 @@ type Commitment {
 	"""
 	state: String
 
+	# vf-graphql-only
 	"""
 	The commitment can be safely deleted, has no dependent information.
 	"""
@@ -941,10 +948,11 @@ type Commitment {
 	"""
 	reciprocalClauseOf: Agreement
 
-	"""
-	The place where a commitment occurs. Usually mappable.
-	"""
-	atLocation: SpatialThing
+	# TODO: `atLocation` may come back if ValueFlows keeps it: the spec dropped it from its vocabulary, and whether that was on purpose is not yet confirmed
+	# """
+	# The place where a commitment occurs. Usually mappable.
+	# """
+	# atLocation: SpatialThing
 
 	"""
 	Represents a desired deliverable expected from this plan.
@@ -1053,10 +1061,11 @@ input CommitmentCreateParams {
 	"""
 	plannedWithin: ID
 
-	"""
-	(`SpatialThing`) The place where an commitment occurs.  Usually mappable.
-	"""
-	atLocation: ID
+	# TODO: `atLocation` may come back if ValueFlows keeps it: the spec dropped it from its vocabulary, and whether that was on purpose is not yet confirmed
+	# """
+	# (`SpatialThing`) The place where an commitment occurs.  Usually mappable.
+	# """
+	# atLocation: ID
 
 	# agreedIn removed from VF 1.0, replaced by Agreement links
 	# agreedIn: URI
@@ -1184,10 +1193,11 @@ input CommitmentUpdateParams {
 	"""
 	plannedWithin: ID
 
-	"""
-	(`SpatialThing`) The place where an commitment occurs.  Usually mappable.
-	"""
-	atLocation: ID
+	# TODO: `atLocation` may come back if ValueFlows keeps it: the spec dropped it from its vocabulary, and whether that was on purpose is not yet confirmed
+	# """
+	# (`SpatialThing`) The place where an commitment occurs.  Usually mappable.
+	# """
+	# atLocation: ID
 
 	# agreedIn removed from VF 1.0, replaced by Agreement links
 	# agreedIn: URI
@@ -1324,6 +1334,7 @@ type EconomicEvent {
 	# Bonfire-only: the `recurseLimit` argument
 	trace(recurseLimit: Int): [TrackTraceItem!]
 
+	# vf-graphql-only
 	"""
 	The economic event can be safely deleted, has no dependent information.
 	"""
@@ -1339,10 +1350,11 @@ type EconomicEvent {
 	"""
 	reciprocalRealizationOf: Agreement
 
-	"""
-	The place where an economic event occurs.  Usually mappable.
-	"""
-	atLocation: SpatialThing
+	# TODO: `atLocation` may come back if ValueFlows keeps it: the spec dropped it from its vocabulary, and whether that was on purpose is not yet confirmed
+	# """
+	# The place where an economic event occurs.  Usually mappable.
+	# """
+	# atLocation: SpatialThing
 
 	"""
 	The new location of the receiver resource.
@@ -1364,6 +1376,7 @@ type EconomicEvent {
 	"""
 	satisfies: [Intent!]
 
+	# Bonfire-only
 	"""
 	The value calculation (if any) used to generate this event.
 	"""
@@ -1378,6 +1391,7 @@ type EconomicEvent {
 	Tags/Categories in a taxonomy, linked to resourceClassifiedAs:
 	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
 	"""
+	# Bonfire-only
 	tags: [AnyContext] ## added for Bonfire
 }
 
@@ -1451,10 +1465,11 @@ input EconomicEventCreateParams {
 	"""
 	effortQuantity: IMeasure
 
-	"""
-	(`SpatialThing`) The place where an economic event occurs.  Usually mappable.
-	"""
-	atLocation: ID
+	# TODO: `atLocation` may come back if ValueFlows keeps it: the spec dropped it from its vocabulary, and whether that was on purpose is not yet confirmed
+	# """
+	# (`SpatialThing`) The place where an economic event occurs.  Usually mappable.
+	# """
+	# atLocation: ID
 
 	"""
 	(`SpatialThing`) The new location of the receiver resource.
@@ -1682,6 +1697,7 @@ type EconomicResource {
 	Tags/Categories in a taxonomy, linked to resourceClassifiedAs:
 	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
 	"""
+	# Bonfire-only
 	tags: [AnyContext!] ## added for Bonfire
 }
 
@@ -1724,7 +1740,7 @@ input EconomicResourceCreateParams {
 	"""
 	containedIn: ID
 
-	# not an input: an event sets the location of a new resource with `atLocation` or `toLocation`
+	# not an input: an event sets the location of a new resource with `toLocation`
 	# """
 	# (`SpatialThing`) The current place an economic resource is located.  Could be at any level of granularity, from a town to an address to a warehouse location.  Usually mappable.
 	# """
@@ -1789,7 +1805,23 @@ input EconomicResourceUpdateParams {
 	note: String
 }
 
+# vf-graphql-only
 union EventOrCommitment = EconomicEvent | Commitment
+
+"""
+The range of `hasInput`: the flows that are inputs of a process.
+"""
+union HasInputRange = EconomicEvent | Commitment | Intent
+
+"""
+The range of `hasOutput`: the flows that are outputs of a process.
+"""
+union HasOutputRange = EconomicEvent | Commitment | Intent
+
+"""
+The range of `planIncludes`: what constitutes a plan.
+"""
+union PlanIncludesRange = Process | Commitment | Intent
 
 # removed: the `Fulfillment` type, its params and response, replaced by the `fulfills` links of `EconomicEvent` and `Commitment.fulfilledBy`
 # """
@@ -1871,6 +1903,7 @@ type Intent {
 	Tags/Categories in a taxonomy, linked to resourceClassifiedAs:
 	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
 	"""
+	# Bonfire-only
 	tags: [AnyContext] ## added for Bonfire
 
 	"""
@@ -1961,6 +1994,7 @@ type Intent {
 	"""
 	state: String
 
+	# vf-graphql-only
 	"""
 	The intent can be safely deleted, has no dependent information.
 	"""
@@ -1970,10 +2004,11 @@ type Intent {
 	"""
 	satisfiedBy: [EventOrCommitment!]
 
-	"""
-	The place where an intent would occur. Usually mappable.
-	"""
-	atLocation: SpatialThing
+	# TODO: `atLocation` may come back if ValueFlows keeps it: the spec dropped it from its vocabulary, and whether that was on purpose is not yet confirmed
+	# """
+	# The place where an intent would occur. Usually mappable.
+	# """
+	# atLocation: SpatialThing
 
 	# Bonfire-only: not in vf-graphql
 	"""
@@ -1981,6 +2016,7 @@ type Intent {
 	"""
 	publishedIn: [Proposal!]
 
+	# Bonfire-only
 	canonicalUrl: URI ## added for Bonfire
 
 	"""
@@ -2107,10 +2143,11 @@ input IntentCreateParams {
 	"""
 	inScopeOf: [ID!]
 
-	"""
-	(`SpatialThing`) The place where an intent occurs. Usually mappable.
-	"""
-	atLocation: ID
+	# TODO: `atLocation` may come back if ValueFlows keeps it: the spec dropped it from its vocabulary, and whether that was on purpose is not yet confirmed
+	# """
+	# (`SpatialThing`) The place where an intent occurs. Usually mappable.
+	# """
+	# atLocation: ID
 
 	# agreedIn removed from VF 1.0, replaced by Agreement links
 	# agreedIn: URI
@@ -2254,10 +2291,11 @@ input IntentUpdateParams {
 	"""
 	inScopeOf: [ID!]
 
-	"""
-	(`SpatialThing`) The place where an intent occurs. Usually mappable.
-	"""
-	atLocation: ID
+	# TODO: `atLocation` may come back if ValueFlows keeps it: the spec dropped it from its vocabulary, and whether that was on purpose is not yet confirmed
+	# """
+	# (`SpatialThing`) The place where an intent occurs. Usually mappable.
+	# """
+	# atLocation: ID
 
 	# agreedIn removed from VF 1.0, replaced by Agreement links
 	# agreedIn: URI
@@ -2310,8 +2348,11 @@ type Organization {
 	intents(filter: AgentIntentFilterParams): [Intent!]
 	proposals(filter: agentProposalSearchParams): [Proposal!]
 
+	# Bonfire-only
 	agentType: AgentType ## added for Bonfire
+	# Bonfire-only
 	canonicalUrl: String ## added for Bonfire
+	# Bonfire-only
 	displayUsername: String ## added for Bonfire
 	inScopeOf: [AccountingScope!] ## added for Bonfire
 }
@@ -2356,8 +2397,11 @@ type Person {
 	intents(filter: AgentIntentFilterParams): [Intent!]
 	proposals(filter: agentProposalSearchParams): [Proposal!]
 
+	# Bonfire-only
 	agentType: AgentType ## added for Bonfire
+	# Bonfire-only
 	canonicalUrl: String ## added for Bonfire
+	# Bonfire-only
 	displayUsername: String ## added for Bonfire
 }
 
@@ -2369,7 +2413,6 @@ type PersonResponse {
 A logical collection of processes that constitute a body of planned work with defined deliverable(s).
 """
 type Plan {
-	# TODO: Plan.hasIndependentDemand
 	id: ID!
 
 	"""
@@ -2397,13 +2440,27 @@ type Plan {
 	"""
 	inScopeOf: [AccountingScope!]
 
+	# vf-graphql-only
 	"""
 	The plan is able to be deleted or not.
 	"""
 	deletable: Boolean
+
+	"""
+	The processes and non-process commitments and intents that constitute the plan.
+	"""
+	planIncludes: [PlanIncludesRange!]
+	# Bonfire-only: the spec's `planIncludes` replaces it, and both run the same queries
 	processes(filter: PlanProcessFilterParams): [Process!]
+	# Bonfire-only: the spec's `hasIndependentDemand` replaces it, and both run the same resolver
 	independentDemands: [Commitment!]
 
+	"""
+	The commitments that are the independent demand of the plan: desired deliverables with no process of their own.
+	"""
+	hasIndependentDemand: [Commitment!]
+
+	# Bonfire-only: the spec's `planIncludes` replaces it, and both run the same queries
 	"""
 	The commitments that are part of the plan, outside any of its processes.
 	"""
@@ -2535,14 +2592,26 @@ type Process {
 	Grouping around something to create a boundary or context, used for documenting, accounting, planning.
 	"""
 	inScopeOf: [AccountingScope!]
+	"""
+	All the input flows of the process.
+	"""
+	hasInput: [HasInputRange!]
+
+	"""
+	All the output flows of the process.
+	"""
+	hasOutput: [HasOutputRange!]
+	# Bonfire-only: the spec's `hasInput` replaces it, and both run the same queries
 	observedInputs(filter: ProcessEventFilterParams): [EconomicEvent!]
+	# Bonfire-only: the spec's `hasOutput` replaces it, and both run the same queries
 	observedOutputs(filter: ProcessEventFilterParams): [EconomicEvent!]
 	unplannedInputs: [EconomicEvent!]
 	unplannedOutputs: [EconomicEvent!]
 	# Bonfire-only: not in vf-graphql
 	unplannedEconomicEvents(action: ID): [EconomicEvent!]
-	nextProcesses: [Process!]
-	previousProcesses: [Process!]
+	# TODO: out of the SDL: the spec's query-naming page dropped `nextProcesses` and `previousProcesses`, and no client reads them. `previous` and `next` cover them
+	# nextProcesses: [Process!]
+	# previousProcesses: [Process!]
 	workingAgents: [Agent!]
 
 	previous: [EconomicEvent!]
@@ -2551,6 +2620,7 @@ type Process {
 	# trace(recurseLimit: Int): [ProductionFlowItem!]
 	# track(recurseLimit: Int): [ProductionFlowItem!]
 
+	# vf-graphql-only
 	"""
 	The process can be safely deleted, has no dependent information.
 	"""
@@ -2560,15 +2630,20 @@ type Process {
 	The process with its inputs and outputs is part of the plan.
 	"""
 	plannedWithin: Plan
+	# Bonfire-only: the spec's `hasInput` replaces it, and both run the same queries
 	committedInputs(filter: ProcessCommitmentFilterParams): [Commitment!]
+	# Bonfire-only: the spec's `hasOutput` replaces it, and both run the same queries
 	committedOutputs(filter: ProcessCommitmentFilterParams): [Commitment!]
+	# Bonfire-only: the spec's `hasInput` replaces it, and both run the same queries
 	intendedInputs(filter: ProcessIntentFilterParams): [Intent!]
+	# Bonfire-only: the spec's `hasOutput` replaces it, and both run the same queries
 	intendedOutputs(filter: ProcessIntentFilterParams): [Intent!]
 
 	"""
 	Tags/Categories in a taxonomy, linked to resourceClassifiedAs:
 	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
 	"""
+	# Bonfire-only
 	tags: [AnyContext!] ## added for Bonfire
 }
 
@@ -2754,8 +2829,10 @@ input ProcessUpdateParams {
 	classifiedAs: [URI!]
 }
 
+# vf-graphql-only
 union ProductionFlowItem = Process | EconomicResource
 
+# vf-graphql-only
 union TrackTraceItem = Process | EconomicResource | EconomicEvent
 
 """
@@ -2829,7 +2906,9 @@ type Proposal {
 	"""
 	eligibleLocation: SpatialThing
 
+	# Bonfire-only
 	canonicalUrl: URI ## added for Bonfire
+	# Bonfire-only
 	creator: Agent ## added for Bonfire
 }
 
@@ -3630,6 +3709,7 @@ type ResourceSpecification {
 	Tags/Categories in a taxonomy, linked to resourceClassifiedAs:
 	References one or more concepts in a common taxonomy or other classification scheme for purposes of categorization or grouping.
 	"""
+	# Bonfire-only
 	tags: [AnyContext!] ## added for Bonfire
 }
 
@@ -3858,7 +3938,12 @@ type ValueFlowsQuery {
 	"""
 	Loads all agents publicly registered within this collaboration space
 	"""
-	agents(start: ID, limit: Int): [Agent!]
+	agents(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): AgentConnection!
 
 	"""
 	Find an organization (group) agent by its ID
@@ -3868,7 +3953,12 @@ type ValueFlowsQuery {
 	"""
 	Loads all organizations publicly registered within this collaboration space
 	"""
-	organizations(start: ID, limit: Int): [Organization!]
+	organizations(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): OrganizationConnection!
 
 	"""
 	Find a person by their ID
@@ -3878,7 +3968,12 @@ type ValueFlowsQuery {
 	"""
 	Loads all people who have publicly registered with this collaboration space.
 	"""
-	people(start: ID, limit: Int): [Person!]
+	people(
+		first: Int
+		after: String
+		last: Int
+		before: String
+	): PersonConnection!
 
 	agreement(id: ID): Agreement
 	"Relay connection of the agreements the current user may see"
@@ -4088,15 +4183,16 @@ type ValueFlowsQuery {
 	# 	trackingIdentifier: [String]
 	# ): [EconomicResource]
 
-	"Get paginated list of people"
-	peoplePages(limit: Int, before: [Cursor!], after: [Cursor!]): AgentsPage!
-
-	"Get paginated list of organizations"
-	organizationsPages(
-		limit: Int
-		before: [Cursor!]
-		after: [Cursor!]
-	): AgentsPage!
+	# removed: `peoplePages` and `organizationsPages`, which the `people` and `organizations` connections replace
+	# "Get paginated list of people"
+	# peoplePages(limit: Int, before: [Cursor!], after: [Cursor!]): AgentsPage!
+	#
+	# "Get paginated list of organizations"
+	# organizationsPages(
+	# 	limit: Int
+	# 	before: [Cursor!]
+	# 	after: [Cursor!]
+	# ): AgentsPage!
 }
 
 type ValueFlowsMutation {
@@ -4270,11 +4366,45 @@ type ValueFlowsMutation {
 
 ## Bonfire additional types:
 
-"A page of agents"
-type AgentsPage {
+# removed: `AgentsPage`, the page type of `peoplePages` and `organizationsPages`
+# "A page of agents"
+# type AgentsPage {
+# 	pageInfo: PageInfo!
+# 	edges: [Agent!]!
+# 	totalCount: Int!
+# }
+
+"A page of agents (people and organizations), as a Relay connection"
+type AgentConnection {
+	edges: [AgentEdge!]!
 	pageInfo: PageInfo!
-	edges: [Agent!]!
-	totalCount: Int!
+}
+
+type AgentEdge {
+	cursor: String!
+	node: Agent!
+}
+
+"A page of people, as a Relay connection"
+type PersonConnection {
+	edges: [PersonEdge!]!
+	pageInfo: PageInfo!
+}
+
+type PersonEdge {
+	cursor: String!
+	node: Person!
+}
+
+"A page of organizations, as a Relay connection"
+type OrganizationConnection {
+	edges: [OrganizationEdge!]!
+	pageInfo: PageInfo!
+}
+
+type OrganizationEdge {
+	cursor: String!
+	node: Organization!
 }
 
 "A page of agreements, as a Relay connection"
